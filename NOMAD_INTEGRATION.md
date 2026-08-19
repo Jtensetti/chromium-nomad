@@ -1,35 +1,28 @@
-# Nomad integration contract for Chromium
+# Nomad integration notes for Chromium
 
-This repository is the Chromium-specific adapter layer for the Nomad research architecture.
+**Status: documentation only. No Chromium Network Service, Blink or browser-process code has been modified for Nomad yet.**
 
-## Hard boundary
+This fork is reserved for Chromium-specific integration work once the shared Nomad client and testnet have transport behavior worth integrating.
 
-Privacy-critical policy must live outside Chromium in the shared Nomad modules, primarily:
+## Responsibility boundary
 
-- `Nomad-browser`
-- `nomad-selection-firewall`
-- `nomad-local-reconstruction`
-- `nomad-semantic-basins`
-- `nomad-constant-rate-fabric`
+Privacy-sensitive policy should stay in the shared Nomad components rather than being reimplemented inside Chromium. The Chromium-specific layer should eventually do two things only:
 
-Chromium-specific code should translate browser events into the shared core and present verified reconstructed resources back to Blink. It must not implement a second independent selection or traffic-shaping policy.
+1. translate navigation/resource requests into the shared Nomad client API;
+2. deliver already reconstructed and verified resources back to Blink.
 
-## Integration goals
+The shared components currently include `Nomad-browser`, `nomad-selection-firewall`, `nomad-local-reconstruction`, `nomad-semantic-basins` and `nomad-constant-rate-fabric`.
 
-1. Introduce a Nomad URLLoader/network backend for an isolated Nomad browsing context.
-2. Prevent direct DNS/TCP/UDP/WebRTC escape paths from that context.
-3. Deliver only already-reconstructed and cryptographically verified resources to Blink.
-4. Preserve the Selection Firewall invariant: local search, reading and reconstruction state must not change externally observable emission planning.
-5. Audit storage partitions, service workers, preconnect, speculative loading, Safe Browsing requests, telemetry, extensions and crash reporting for identity/content side channels.
+## Work that must be demonstrated before this fork is useful
 
-## Initial patch order
+- identify the Network Service / `URLLoaderFactory` interception boundary;
+- build a deterministic no-network backend first;
+- establish browser tests showing that a Nomad browsing context cannot fall through to ordinary DNS/TCP/UDP/WebRTC paths;
+- audit preconnect, speculative loading, Safe Browsing requests, service workers, storage partitions, telemetry, crash reporting and extensions for side-channel network activity;
+- only then bridge Chromium to the shared Nomad client/testnet.
 
-1. Identify the Network Service / URLLoaderFactory interception boundary.
-2. Build a no-network deterministic test backend.
-3. Add a bridge to the shared Nomad browser core.
-4. Add browser tests proving a Nomad context cannot make ordinary DNS/TCP/WebRTC requests.
-5. Only then connect the bridge to the Nomad testnet.
+The phrase “cannot fall through” is a future test requirement, not a property implemented by this commit.
 
 ## Security status
 
-No claim of production anonymity is made by this repository. Browser integration is part of the protocol security boundary and requires independent review before deployment.
+This fork currently adds no anonymity property. Browser integration is part of the security boundary and requires its own tests and review before any deployment claim.
