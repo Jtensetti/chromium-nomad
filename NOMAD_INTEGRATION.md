@@ -23,6 +23,30 @@ The shared components currently include `Nomad-browser`, `nomad-selection-firewa
 
 The phrase “cannot fall through” is a future test requirement, not a property implemented by this commit.
 
+### The audit, as a checked list rather than a paragraph
+
+`tools/nomad/egress-inventory.json` enumerates eighteen network-capable
+surfaces in this tree: what each one is, and what the integration owes it. It
+answers the first item above — `services/network/url_loader.cc` and the
+`URLLoaderFactory` a renderer is handed through `network_context.cc` are the
+interception boundary — and turns the fourth into something a person can work
+through.
+
+`tools/nomad/verify-egress-inventory.py` checks every anchor still exists in
+this checkout. That is deliberately all it checks: it proves nothing about the
+browser's behaviour, only that the list still describes this source tree. A
+checklist whose anchors have quietly rotted is worse than none, because it reads
+as coverage.
+
+Chromium's process split makes the boundary cleaner than Gecko's — a renderer
+cannot reach the network except through a mojo pipe to the network service, so
+withholding that pipe is a strong control. The entries worth reading first are
+the ones it does **not** cover: WebRTC reaches the network without a URLLoader
+at all, the component updater is a full download client that polls on a timer
+and is not a browsing feature, certificate verification can fetch OCSP and
+intermediates, and an extension is an arbitrary network client inside the
+process.
+
 ## Security status
 
 This fork currently adds no anonymity property. Browser integration is part of the security boundary and requires its own tests and review before any deployment claim.
